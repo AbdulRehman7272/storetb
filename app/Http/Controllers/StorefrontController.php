@@ -6,13 +6,16 @@ use App\Models\Category;
 use App\Models\Collection;
 use App\Models\Page;
 use App\Models\PaymentAccount;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\ShippingMethod;
 use App\Support\StoreSettings;
 use App\Support\HtmlSanitizer;
+use App\Support\MetaPixel;
 use Illuminate\Http\Request;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\URL;
 
 class StorefrontController extends Controller
 {
@@ -90,6 +93,29 @@ class StorefrontController extends Controller
 
         return response()->json([
             'data' => $this->productData($product, true, 900),
+        ])->header('Cache-Control', 'private, no-store, max-age=0');
+    }
+
+    public function orderConfirmation(Order $order)
+    {
+        $purchaseReady = MetaPixel::purchaseReady($order);
+
+        return $this->render('order-confirmation', [
+            'confirmation' => [
+                'order_number' => $order->order_number,
+                'payment_method' => $order->payment_method,
+                'total' => (float) $order->grand_total,
+                'purchase' => $purchaseReady ? MetaPixel::purchaseData($order) : null,
+                'purchase_status_url' => URL::temporarySignedRoute('order-confirmation.purchase', now()->addDays(30), ['order' => $order]),
+            ],
+        ], ['title' => 'Order Confirmation', 'robots' => 'noindex,nofollow']);
+    }
+
+    public function orderPurchase(Order $order)
+    {
+        return response()->json([
+            'ready' => MetaPixel::purchaseReady($order),
+            'purchase' => MetaPixel::purchaseReady($order) ? MetaPixel::purchaseData($order) : null,
         ])->header('Cache-Control', 'private, no-store, max-age=0');
     }
 

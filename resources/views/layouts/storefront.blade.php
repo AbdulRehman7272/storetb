@@ -57,5 +57,6 @@
         </nav>
         <a href="{{ $settings['footer_credit_url'] ?? 'https://boostuplive.com' }}" target="_blank" rel="noopener">{{ $settings['footer_credit'] ?? 'Powered by BoostupLive' }}</a>
     </footer>
+    @include('storefront.meta-pixel')
 </body>
 </html>

@@ -134,6 +134,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import ProductGrid from './ProductGrid.vue';
 import { categoryBySlug, discountPercent, formatPrice, useCommerce } from '../composables/useCommerce';
+import { trackMeta } from '../tracking';
 
 const props = defineProps({
     product: { type: Object, required: true },
@@ -200,6 +201,13 @@ watch(selectedColor, () => {
 onMounted(() => {
     imageIndex.value = 0;
     addRecentlyViewed(props.product.slug);
+    trackMeta('ViewContent', {
+        value: Number(price.value || 0),
+        currency: 'PKR',
+        content_type: 'product',
+        content_ids: [String(props.product.id)],
+        contents: [{ id: String(props.product.id), quantity: 1 }],
+    });
 });
 
 function add() {

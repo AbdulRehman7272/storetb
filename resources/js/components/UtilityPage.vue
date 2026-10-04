@@ -20,11 +20,11 @@
     <section v-else-if="page === 'order-confirmation'" class="confirmation">
         <div class="confirmation__mark">✓</div>
         <p class="eyebrow">Order Confirmed</p>
-        <h1>{{ order ? `Thank you, ${order.customer.full_name || 'Customer'}` : 'Order confirmation' }}</h1>
-        <p>{{ order ? `Your frontend order ${order.number} has been created.` : 'No recent mock order was found in this browser.' }}</p>
+        <h1>{{ order ? `Thank you, ${order.customer?.full_name || 'Customer'}` : 'Order confirmation' }}</h1>
+        <p>{{ order ? `Your order ${order.number} has been created.` : 'No recent order was found in this browser.' }}</p>
         <dl v-if="order" class="totals confirmation__details">
             <div><dt>Order number</dt><dd>{{ order.number }}</dd></div>
-            <div><dt>Payment</dt><dd>{{ order.customer.payment_method === 'cod' ? 'Cash on Delivery' : 'Bank / Wallet Transfer' }}</dd></div>
+            <div><dt>Payment</dt><dd>{{ order.payment_method === 'cod' || order.customer?.payment_method === 'cod' ? 'Cash on Delivery' : 'Bank / Wallet Transfer' }}</dd></div>
             <div><dt>Total</dt><dd>{{ formatPrice(order.total) }}</dd></div>
         </dl>
         <a class="button button--gold" :href="$toUrl('/shop')">Continue shopping</a>
@@ -125,9 +125,10 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import ProductCard from './ProductCard.vue';
 import { useCommerce } from '../composables/useCommerce';
+import { trackMetaPurchase } from '../tracking';
 
 const props = defineProps({
     page: { type: String, required: true },
@@ -138,7 +139,12 @@ const { data, state, productBySlug, createWhatsAppUrl, toast, formatPrice } = us
 const tracked = ref(false);
 const track = reactive({ number: '', phone: '' });
 
-const order = computed(() => state.order);
+const confirmation = computed(() => props.context.confirmation || null);
+const order = computed(() => confirmation.value ? {
+    number: confirmation.value.order_number,
+    payment_method: confirmation.value.payment_method,
+    total: confirmation.value.total,
+} : state.order);
 const content = computed(() => props.context.contentPage);
 const categorySummary = computed(() => {
     const names = (data.categories || []).map((category) => category.name);
@@ -168,4 +174,26 @@ const faqs = [
     { q: 'Is Cash on Delivery available?', a: 'Cash on Delivery is available when shown during checkout. Bank or wallet transfer may also be offered.' },
     { q: 'How long does delivery take?', a: 'Most confirmed orders are expected within 2-5 working days, depending on the destination and courier service.' },
 ];
+
+let purchaseTimer;
+async function checkPurchase() {
+    if (props.page !== 'order-confirmation' || !confirmation.value) return;
+    if (confirmation.value.purchase && trackMetaPurchase(confirmation.value.purchase)) return;
+    if (!confirmation.value.purchase_status_url) return;
+    try {
+        const response = await fetch(confirmation.value.purchase_status_url, { headers: { Accept: 'application/json' } });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (result.ready && trackMetaPurchase(result.purchase)) window.clearInterval(purchaseTimer);
+    } catch {
+        // Tracking failures must never affect order confirmation.
+    }
+}
+
+onMounted(() => {
+    if (props.page !== 'order-confirmation' || !confirmation.value) return;
+    checkPurchase();
+    if (!confirmation.value.purchase) purchaseTimer = window.setInterval(checkPurchase, 15000);
+});
+onBeforeUnmount(() => window.clearInterval(purchaseTimer));
 </script>

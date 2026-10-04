@@ -52,5 +52,6 @@
         window.TBRAND = @json($data);
         window.TBRAND.currentUrl = "{{ url()->current() }}";
     </script>
+    @include('storefront.meta-pixel')
 </body>
 </html>

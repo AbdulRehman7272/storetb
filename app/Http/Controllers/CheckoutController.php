@@ -203,7 +203,13 @@ class CheckoutController extends Controller
             $customer->increment('orders_count'); $customer->increment('total_spent', $order->grand_total);
             return $order;
         });
-        return response()->json(['message' => 'Order placed successfully.', 'order_number' => $order->order_number, 'order_id' => $order->id, 'total' => (float) $order->grand_total]);
+        return response()->json([
+            'message' => 'Order placed successfully.',
+            'order_number' => $order->order_number,
+            'order_id' => $order->id,
+            'total' => (float) $order->grand_total,
+            'confirmation_url' => URL::temporarySignedRoute('order-confirmation.show', now()->addDays(30), ['order' => $order]),
+        ]);
     }
 
     private function cart(): Cart

@@ -55,6 +55,8 @@ Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.s
 Route::post('/checkout/order', [CheckoutController::class, 'storeFrontend'])->name('checkout.frontend');
 Route::get('/checkout/success/{order}', [CheckoutController::class, 'success'])->middleware('signed')->name('checkout.success');
 Route::get('/order-confirmation', fn () => app(StorefrontController::class)->simple('order-confirmation'))->name('order-confirmation');
+Route::get('/order-confirmation/{order}/meta-purchase', [StorefrontController::class, 'orderPurchase'])->middleware('signed')->name('order-confirmation.purchase');
+Route::get('/order-confirmation/{order}', [StorefrontController::class, 'orderConfirmation'])->middleware('signed')->name('order-confirmation.show');
 Route::get('/track-order', fn () => app(StorefrontController::class)->simple('track-order'))->name('track.index');
 Route::post('/track-order', [OrderTrackingController::class, 'show'])->name('track.show');
 

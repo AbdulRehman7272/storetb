@@ -39,16 +39,25 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import OrderSummary from './OrderSummary.vue';
 import ProductGrid from './ProductGrid.vue';
 import { useCommerce } from '../composables/useCommerce';
+import { trackMeta } from '../tracking';
 const { data, cartItems, total, state, clearCart, createWhatsAppUrl, toast, formatPrice, toUrl } = useCommerce();
 const form = reactive({ full_name:'', mobile:'', email:'', address:'', province:'', city:'', payment_method:'cod', payment_account_id:'', transaction_reference:'', notes:'' });
 watch(() => form.payment_method, (method) => { state.paymentMethod = method; }, { immediate: true });
 const errors = reactive({}); const proof = ref(null); const submitting = ref(false); const submitError = ref('');
 const selectedAccount = computed(()=>data.paymentAccounts?.find(a=>String(a.id)===String(form.payment_account_id)));
 const whatsappUrl = computed(()=>createWhatsAppUrl(['TBrand checkout order',`Customer: ${form.full_name||'Guest'}`,`Phone: ${form.mobile||'-'}`,`City: ${form.city||'-'}`,...cartItems.value.map(i=>`${i.product.name} (${i.color}/${i.size}) x ${i.quantity}`),`Total: ${formatPrice(total.value)}`].join('\n')));
+onMounted(() => trackMeta('InitiateCheckout', {
+    value: Number(total.value || 0),
+    currency: 'PKR',
+    content_type: 'product',
+    content_ids: [...new Set(cartItems.value.map(item => String(item.product.id)))],
+    contents: cartItems.value.map(item => ({ id: String(item.product.id), quantity: Number(item.quantity) })),
+    num_items: cartItems.value.reduce((sum, item) => sum + Number(item.quantity), 0),
+}));
 function validate(){Object.keys(errors).forEach(k=>delete errors[k]);if(!form.full_name)errors.full_name='Full name is required.';if(!/^(\+92|0)?3\d{9}$/.test(form.mobile.replace(/\s/g,'')))errors.mobile='Enter a valid Pakistani mobile number.';if(form.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))errors.email='Enter a valid email address.';if(!form.address)errors.address='Complete address is required.';if(!form.province)errors.province='Select a province.';if(!form.city)errors.city='City is required.';if(form.payment_method==='manual'&&!form.payment_account_id)errors.payment_account_id='Choose the account you paid.';return !Object.keys(errors).length}
-async function placeOrder(){submitError.value='';if(!validate()){submitError.value='Please correct the highlighted fields above.';document.querySelector('.invalid')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(!cartItems.value.length){submitError.value='Your cart is empty.';return}submitting.value=true;const body=new FormData();Object.entries(form).forEach(([k,v])=>body.append(k,v??''));cartItems.value.forEach((item,i)=>{body.append(`items[${i}][product_id]`,item.product.id);if(item.variant_id)body.append(`items[${i}][variant_id]`,item.variant_id);body.append(`items[${i}][quantity]`,item.quantity)});if(proof.value)body.append('payment_screenshot',proof.value);try{const response=await fetch(toUrl('/checkout/order'),{method:'POST',headers:{'X-CSRF-TOKEN':data.csrfToken,'Accept':'application/json'},body});const result=await response.json();if(!response.ok){const first=result.errors?Object.values(result.errors)[0]?.[0]:result.message;throw new Error(first||'Order could not be placed.')}state.order={number:result.order_number,customer:{...form},items:cartItems.value,total:result.total ?? total.value};clearCart();window.location.href=toUrl('/order-confirmation')}catch(error){submitError.value=error.message;toast(error.message,'error')}finally{submitting.value=false}}
+async function placeOrder(){submitError.value='';if(!validate()){submitError.value='Please correct the highlighted fields above.';document.querySelector('.invalid')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(!cartItems.value.length){submitError.value='Your cart is empty.';return}submitting.value=true;const body=new FormData();Object.entries(form).forEach(([k,v])=>body.append(k,v??''));cartItems.value.forEach((item,i)=>{body.append(`items[${i}][product_id]`,item.product.id);if(item.variant_id)body.append(`items[${i}][variant_id]`,item.variant_id);body.append(`items[${i}][quantity]`,item.quantity)});if(proof.value)body.append('payment_screenshot',proof.value);try{const response=await fetch(toUrl('/checkout/order'),{method:'POST',headers:{'X-CSRF-TOKEN':data.csrfToken,'Accept':'application/json'},body});const result=await response.json();if(!response.ok){const first=result.errors?Object.values(result.errors)[0]?.[0]:result.message;throw new Error(first||'Order could not be placed.')}state.order={number:result.order_number,customer:{...form},items:cartItems.value,total:result.total ?? total.value};clearCart();window.location.href=result.confirmation_url||toUrl('/order-confirmation')}catch(error){submitError.value=error.message;toast(error.message,'error')}finally{submitting.value=false}}
 </script>

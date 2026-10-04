@@ -1,4 +1,5 @@
 import { computed, reactive, watch } from 'vue';
+import { trackMeta } from '../tracking';
 
 const data = reactive(window.TBRAND || {});
 
@@ -153,13 +154,14 @@ export function useCommerce() {
         const key = `${product.slug}:${selected?.id || color + ':' + size}`;
         const existing = state.cart.find((item) => item.key === key);
 
+        const quantity = variant.quantity || 1;
         if (existing) {
-            existing.quantity += variant.quantity || 1;
+            existing.quantity += quantity;
         } else {
             const image = selected?.images?.[0] || selected?.image || product.images?.[0] || null;
             state.cart.push({
                 key, slug: product.slug, product_id: product.id, variant_id: selected?.id || null,
-                color, size, price: selected?.price ?? product.price, quantity: variant.quantity || 1, image,
+                color, size, price: selected?.price ?? product.price, quantity, image,
                 product_name: product.name,
                 product_snapshot: { id: product.id, slug: product.slug, name: product.name, price: product.price, images: image ? [image] : [], variants: [] },
                 variant_snapshot: selected ? { id: selected.id, color: selected.color, size: selected.size, price: selected.price, images: selected.images || (image ? [image] : []) } : null,
@@ -167,6 +169,14 @@ export function useCommerce() {
         }
 
         toast(`${product.name} added to cart`);
+        trackMeta('AddToCart', {
+            value: Number(selected?.price ?? product.price) * quantity,
+            currency: 'PKR',
+            content_type: 'product',
+            content_ids: [String(product.id)],
+            contents: [{ id: String(product.id), quantity }],
+        });
+        return true;
     };
 
     const updateQuantity = (key, quantity) => {

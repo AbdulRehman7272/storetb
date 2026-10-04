@@ -263,9 +263,59 @@ class CommerceFlowTest extends TestCase
             'address' => '12 Storefront Street',
             'payment_method' => 'cod',
             'items' => [['product_id' => $product->id, 'quantity' => 1]],
-        ])->assertOk()->assertJsonStructure(['order_number', 'order_id']);
+        ])->assertOk()->assertJsonStructure(['order_number', 'order_id', 'confirmation_url']);
 
         $this->assertDatabaseHas('orders', ['customer_name' => 'Vue Customer', 'payment_method' => 'cod']);
+    }
+
+    public function test_meta_purchase_uses_saved_order_data_and_is_stable_on_confirmation_refresh(): void
+    {
+        $product = Product::query()->where('status', 'published')->firstOrFail();
+        $response = $this->postJson(route('checkout.frontend'), $this->frontendCheckoutPayload($product, [
+            'full_name' => 'Pixel COD Customer',
+            'mobile' => '03001112224',
+        ]))->assertOk();
+
+        $confirmationUrl = $response->json('confirmation_url');
+        $this->get($confirmationUrl)->assertOk()->assertSee('purchase_', false);
+
+        $order = Order::query()->findOrFail($response->json('order_id'));
+        $purchaseUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'order-confirmation.purchase', now()->addDays(30), ['order' => $order]
+        );
+        $first = $this->getJson($purchaseUrl)->assertOk()->assertJsonPath('ready', true);
+        $second = $this->getJson($purchaseUrl)->assertOk()->assertJsonPath('ready', true);
+
+        $this->assertSame('purchase_'.$order->order_number, $first->json('purchase.event_id'));
+        $this->assertSame($first->json('purchase.event_id'), $second->json('purchase.event_id'));
+        $this->assertSame((float) $order->grand_total, (float) $first->json('purchase.value'));
+        $this->assertSame('PKR', $first->json('purchase.currency'));
+        $this->assertSame((string) $product->id, $first->json('purchase.content_ids.0'));
+        $this->assertArrayNotHasKey('customer', $first->json('purchase'));
+    }
+
+    public function test_meta_purchase_waits_for_manual_payment_verification_and_failed_checkout_creates_nothing(): void
+    {
+        $product = Product::query()->where('status', 'published')->firstOrFail();
+        $account = PaymentAccount::query()->firstOrFail();
+        $response = $this->postJson(route('checkout.frontend'), $this->frontendCheckoutPayload($product, [
+            'full_name' => 'Pixel Manual Customer',
+            'mobile' => '03001112225',
+            'payment_method' => 'manual',
+            'payment_account_id' => $account->id,
+        ]))->assertOk();
+        $order = Order::query()->findOrFail($response->json('order_id'));
+        $purchaseUrl = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'order-confirmation.purchase', now()->addDays(30), ['order' => $order]
+        );
+
+        $this->getJson($purchaseUrl)->assertOk()->assertJson(['ready' => false, 'purchase' => null]);
+        $order->update(['payment_status' => 'verified']);
+        $this->getJson($purchaseUrl)->assertOk()->assertJsonPath('ready', true)->assertJsonPath('purchase.currency', 'PKR');
+
+        $orderCount = Order::query()->count();
+        $this->postJson(route('checkout.frontend'), ['items' => []])->assertUnprocessable();
+        $this->assertSame($orderCount, Order::query()->count());
     }
 
     public function test_storefront_checkout_accepts_an_out_of_stock_product(): void
@@ -378,6 +428,20 @@ class CommerceFlowTest extends TestCase
             'landmark' => '',
             'notes' => '',
             'payment_method' => 'cod',
+        ], $overrides);
+    }
+
+    private function frontendCheckoutPayload(Product $product, array $overrides = []): array
+    {
+        return array_replace([
+            'full_name' => 'Frontend Customer',
+            'mobile' => '03001112226',
+            'email' => null,
+            'province' => 'Punjab',
+            'city' => 'Lahore',
+            'address' => '14 Storefront Street',
+            'payment_method' => 'cod',
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
         ], $overrides);
     }
 
