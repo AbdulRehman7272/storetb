@@ -11,113 +11,87 @@
             <section class="gallery" aria-label="Product gallery">
                 <button class="gallery__main" type="button" @click="viewer = true" aria-label="Open full-screen image viewer">
                     <img :src="selectedImage" :alt="`${product.name} in ${selectedColor}`" width="1200" height="1500" fetchpriority="high" decoding="async" itemprop="image">
-                    <span>Zoom</span>
+                    <span class="icon-button gallery__zoom" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M11 8v6m-3-3h6"/></svg></span>
                 </button>
+                <div class="gallery__controls">
                 <div class="cylinder-slider" aria-label="Product image cylinder slider">
                     <button class="icon-button" type="button" aria-label="Previous product image" @click="moveImage(-1)">‹</button>
                     <div class="cylinder-slider__stage">
                         <button
-                            v-for="item in centeredImages"
-                            :key="`${item.image}-${item.index}`"
+                            v-for="(image, index) in images"
+                            :key="`${image}-${index}`"
                             class="cylinder-slide"
-                            :class="{ active: item.index === imageIndex }"
+                            :class="{ active: index === imageIndex }"
+                            :aria-pressed="index === imageIndex"
                             type="button"
-                            @click="imageIndex = item.index"
+                            @click="imageIndex = index"
                         >
-                            <img :src="item.image" :alt="`${product.name} image ${item.index + 1}`" width="180" height="225" loading="lazy" decoding="async">
+                            <img :src="image" :alt="`${product.name} image ${index + 1}`" width="180" height="225" loading="lazy" decoding="async">
                         </button>
                     </div>
                     <button class="icon-button" type="button" aria-label="Next product image" @click="moveImage(1)">›</button>
                 </div>
-            </section>
-
-            <div v-if="product.colors?.length" class="mobile-variant-picker" aria-label="Choose product colour">
-                <div class="option-group__head">
-                    <strong>Color</strong><span>{{ selectedColor }}</span>
-                </div>
-                <div class="mobile-variant-picker__options">
-                    <button v-for="color in product.colors" :key="color" class="mobile-color-option" :class="{ active: color === selectedColor }" type="button" @click="selectedColor = color">
-                        <i :style="{ '--swatch': swatch(color) }" aria-hidden="true"></i><span>{{ color }}</span>
+            <div v-if="product.colors?.length" class="gallery-color-picker" aria-label="Choose product colour">
+                <div class="gallery-color-picker__options">
+                    <button v-for="color in product.colors" :key="color" class="swatch-button" :class="{ active: color === selectedColor }" :aria-pressed="color === selectedColor" :aria-label="color" :title="color" :style="{ '--swatch': swatch(color) }" type="button" @click="selectedColor = color">
                     </button>
                 </div>
             </div>
+                </div>
+            </section>
 
             <section class="product-panel">
                 <p class="eyebrow">{{ category?.name }} · {{ product.subcategory }}</p>
                 <h1 itemprop="name">{{ product.name }}</h1>
-                <div class="price-row price-row--large">
-                    <strong>{{ formatPrice(price) }}</strong>
-                    <s v-if="product.original_price">{{ formatPrice(product.original_price) }}</s>
-                    <span v-if="discountPercent(product)" class="discount-chip">-{{ discountPercent(product) }}%</span>
-                </div>
-                <dl class="product-facts">
-                    <div><dt>Stock</dt><dd>{{ availability }}</dd></div>
-                    <div><dt>SKU</dt><dd>{{ selectedVariant?.sku || product.sku }}</dd></div>
-                    <div><dt>Delivery</dt><dd>Estimated 2-5 working days in Pakistan</dd></div>
-                </dl>
-
-                <div class="option-group">
-                    <div class="option-group__head">
-                        <strong>Color</strong><span>{{ selectedColor }}</span>
-                    </div>
-                    <button v-for="color in product.colors" :key="color" class="swatch-button" :class="{ active: color === selectedColor }" type="button" :style="{ '--swatch': swatch(color) }" @click="selectedColor = color">
-                        <span class="sr-only">{{ color }}</span>
-                    </button>
-                </div>
-
-                <div class="option-group">
+                <ul class="product-benefits" aria-label="Order benefits">
+                    <li><span aria-hidden="true">🚚</span><div>Free Delivery<small v-if="Number(data.store.shipping_fee) > 0 && Number(data.store.free_shipping_threshold) > 0">On orders of {{ formatPrice(data.store.free_shipping_threshold) }} or more</small><small v-else-if="Number(data.store.shipping_fee) > 0">On eligible orders</small></div></li>
+                    <li><span aria-hidden="true">💵</span> Cash on Delivery</li>
+                    <li><span aria-hidden="true">📦</span> Allow to Open</li>
+                    <li><span aria-hidden="true">🛡</span> 100% Fabric Guarantee</li>
+                </ul>
+                <div v-if="availableSizes.length" class="option-group">
                     <div class="option-group__head">
                         <strong>Size</strong>
                     </div>
                     <button v-for="size in availableSizes" :key="size" class="size-button" :class="{ active: size === selectedSize }" type="button" @click="selectedSize = size">{{ size }}</button>
                 </div>
 
+                <div class="product-purchase">
+                <div class="price-row price-row--large product-price">
+                    <strong>{{ formatPrice(price) }}</strong>
+                    <s v-if="product.original_price">{{ formatPrice(product.original_price) }}</s>
+                    <span v-if="discountPercent(product)" class="discount-chip">-{{ discountPercent(product) }}%</span>
+                </div>
                 <div class="buy-box">
                     <div class="quantity">
                         <button type="button" aria-label="Decrease quantity" @click="quantity = Math.max(1, quantity - 1)">−</button>
                         <input v-model.number="quantity" type="number" min="1" aria-label="Quantity">
                         <button type="button" aria-label="Increase quantity" @click="quantity += 1">+</button>
                     </div>
-                    <button class="button button--gold" type="button" @click="add">Add to cart</button>
-                    <button class="button button--ghost" type="button" @click="buyNow">Buy now</button>
-                    <a class="button button--whatsapp" :href="whatsappUrl" target="_blank" rel="noreferrer">Buy through WhatsApp</a>
+                    <button class="button button--gold" type="button" @click="buyNow">Buy now</button>
                 </div>
 
-                <div class="inline-actions">
-                    <button type="button" @click="toggleWishlist(product.slug)">♡ Wishlist</button>
+                <div class="product-secondary-actions">
+                    <button class="button button--ghost" type="button" @click="add">Add to cart</button>
+                    <a class="button button--ghost product-whatsapp" :href="whatsappUrl" target="_blank" rel="noreferrer">Order on WhatsApp</a>
+                    <button class="button button--ghost" type="button" @click="toggleWishlist(product.slug)">♡ Wishlist</button>
                 </div>
 
-                <div class="trust-strip trust-strip--detail">
-                    <span>Secure checkout</span>
-                    <span>Easy 14-day exchange</span>
-                    <span>Fabric care support</span>
                 </div>
             </section>
+                <section class="product-description-section" aria-labelledby="product-description-title">
+                    <h2 id="product-description-title">Description</h2>
+                    <div class="rich-content" itemprop="description" v-html="product.description"></div>
+                </section>
         </div>
 
         <div class="product-content-grid">
-            <section class="product-description-section" aria-labelledby="product-description-title">
-                <p class="eyebrow">Product Information</p>
-                <h2 id="product-description-title">Description</h2>
-                <div class="rich-content" itemprop="description" v-html="product.description"></div>
-            </section>
-
             <section class="product-reviews-section" aria-labelledby="product-reviews-title">
                 <p class="eyebrow">Customer Feedback</p>
                 <h2 id="product-reviews-title">Reviews</h2>
                 <div class="empty-state"><strong>No reviews yet</strong></div>
             </section>
         </div>
-
-        <section class="section-block">
-            <div class="section-head"><div><p class="eyebrow">Pair It Well</p><h2>Frequently Bought Together</h2></div></div>
-            <div class="mini-bundle">
-                <a v-for="item in recommendations" :key="item.slug" :href="toUrl('/product/' + item.slug)">
-                    <img :src="item.images[0]" :alt="item.name" width="450" height="563" loading="lazy" decoding="async">
-                    <span>{{ item.name }}</span>
-                </a>
-            </div>
-        </section>
 
         <ProductGrid :products="related" title="Related Products" eyebrow="You May Also Like" />
 
@@ -155,34 +129,9 @@ const selectedVariant = computed(() => props.product.variants?.find((item) => it
 const images = computed(() => selectedVariant.value?.images?.length
     ? selectedVariant.value.images
     : (selectedVariant.value?.image ? [selectedVariant.value.image] : (props.product.images || [])));
-const centeredImages = computed(() => {
-    const total = images.value.length;
-    if (!total) return [];
-    const center = Math.floor(total / 2);
-    const start = (imageIndex.value - center + total) % total;
-    return Array.from({ length: total }, (_, offset) => {
-        const index = (start + offset) % total;
-        return { image: images.value[index], index };
-    });
-});
 const selectedImage = computed(() => images.value[imageIndex.value] || images.value[0]);
 const availableSizes = computed(() => [...new Set((props.product.variants || []).filter((item) => item.color === selectedColor.value).map((item) => item.size).filter(Boolean))]);
 const price = computed(() => selectedVariant.value?.price ?? props.product.price);
-const availability = computed(() => selectedVariant.value ? (selectedVariant.value.stock_quantity > 0 ? 'In stock' : 'Out of stock') : props.product.stock);
-const recommendationPool = [
-    ...props.related,
-    ...(data.allProducts || []).filter((item) => item.slug !== props.product.slug && !props.related.some((related) => related.slug === item.slug)),
-];
-const randomOrder = new Map(recommendationPool.map((item) => [item.slug, Math.random()]));
-const randomizedRelated = [...props.related].sort((a, b) => randomOrder.get(a.slug) - randomOrder.get(b.slug));
-const randomizedFallback = recommendationPool
-    .filter((item) => !props.related.some((related) => related.slug === item.slug))
-    .sort((a, b) => randomOrder.get(a.slug) - randomOrder.get(b.slug));
-const recommendations = computed(() => [
-    props.product,
-    ...randomizedRelated,
-    ...randomizedFallback,
-].slice(0, 10));
 const whatsappUrl = computed(() => createWhatsAppUrl([
     `TBrand product inquiry`,
     `Product: ${props.product.name}`,

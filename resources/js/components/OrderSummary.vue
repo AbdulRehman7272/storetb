@@ -8,6 +8,20 @@
             <a :href="$toUrl('/cart')">Edit cart</a>
         </div>
 
+        <div v-if="checkout" class="checkout-items">
+            <div v-for="item in cartItems" :key="item.key" class="checkout-item">
+                <img v-if="item.image" :src="item.image" alt="" width="48" height="60" loading="lazy">
+                <div>
+                    <strong>{{ item.product.name }}</strong>
+                    <small>{{ item.color }} / {{ item.size }} · Qty {{ item.quantity }}</small>
+                    <small>{{ formatPrice(item.price * item.quantity) }}</small>
+                </div>
+                <button class="icon-button" type="button" :aria-label="`Remove ${item.product.name}`" title="Remove item" @click="removeFromCart(item.key)">&times;</button>
+            </div>
+            <p v-if="!cartItems.length">Your cart is empty.</p>
+        </div>
+
+        <template v-else>
         <div class="progress">
             <span :style="{ width: `${progress}%` }"></span>
         </div>
@@ -24,17 +38,18 @@
                 <button type="button" @click="applyCoupon(couponCode)">Apply</button>
             </div>
         </div>
+        </template>
 
         <dl class="totals">
             <div><dt>Subtotal</dt><dd>{{ formatPrice(subtotal) }}</dd></div>
             <div><dt>Shipping</dt><dd>{{ shipping ? formatPrice(shipping) : 'Free' }}</dd></div>
-            <div><dt>Discount</dt><dd>-{{ formatPrice(discount) }}</dd></div>
+            <div v-if="!checkout || discount"><dt>Discount</dt><dd>-{{ formatPrice(discount) }}</dd></div>
             <div v-if="advanceDiscount"><dt>Advance payment discount</dt><dd>-{{ formatPrice(advanceDiscount) }}</dd></div>
             <div class="totals__total"><dt>Total</dt><dd>{{ formatPrice(total) }}</dd></div>
         </dl>
 
-        <a class="button button--gold button--full" :href="$toUrl('/checkout')">Checkout</a>
-        <a class="button button--whatsapp button--full" :href="whatsappUrl" target="_blank" rel="noreferrer">WhatsApp checkout</a>
+        <a v-if="!checkout" class="button button--gold button--full" :href="$toUrl('/checkout')">Checkout</a>
+        <a v-if="!checkout" class="button button--whatsapp button--full" :href="whatsappUrl" target="_blank" rel="noreferrer">WhatsApp checkout</a>
     </aside>
 </template>
 
@@ -42,7 +57,8 @@
 import { computed, ref } from 'vue';
 import { useCommerce } from '../composables/useCommerce';
 
-const { data, cartItems, subtotal, shipping, discount, advanceDiscount, advanceFreeShipping, total, applyCoupon, createWhatsAppUrl, formatPrice } = useCommerce();
+defineProps({ checkout: Boolean });
+const { data, cartItems, subtotal, shipping, discount, advanceDiscount, advanceFreeShipping, total, applyCoupon, createWhatsAppUrl, formatPrice, removeFromCart } = useCommerce();
 const couponCode = ref('');
 const progress = computed(() => data.store.free_shipping_threshold > 0
     ? Math.min(100, (subtotal.value / data.store.free_shipping_threshold) * 100)

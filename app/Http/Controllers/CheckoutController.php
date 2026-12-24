@@ -170,12 +170,13 @@ class CheckoutController extends Controller
     {
         $data = $request->validate([
             'full_name' => ['required', 'string', 'max:255'], 'mobile' => ['required', 'regex:/^(\+92|0)?3\d{9}$/'], 'email' => ['nullable', 'email', 'max:255'],
-            'province' => ['required', 'string', 'max:100'], 'city' => ['required', 'string', 'max:100'], 'address' => ['required', 'string', 'max:1000'], 'notes' => ['nullable', 'string', 'max:1000'],
+            'province' => ['nullable', 'string', 'max:100'], 'city' => ['required', 'string', 'max:100'], 'address' => ['required', 'string', 'max:1000'], 'notes' => ['nullable', 'string', 'max:1000'],
             'payment_method' => ['required', 'in:cod,manual'], 'payment_account_id' => ['nullable', 'required_if:payment_method,manual', 'exists:payment_accounts,id'],
             'transaction_reference' => ['nullable', 'string', 'max:255'], 'payment_screenshot' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
             'items' => ['required', 'array', 'min:1'], 'items.*.product_id' => ['required', 'exists:products,id'], 'items.*.variant_id' => ['nullable', 'exists:product_variants,id'], 'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
         ]);
 
+        $data['province'] ??= 'Not provided';
         $order = DB::transaction(function () use ($request, $data) {
             $customer = Customer::query()->firstOrCreate(['mobile' => $data['mobile']], ['name' => $data['full_name'], 'email' => $data['email'] ?? null]);
             $customer->update(['name' => $data['full_name'], 'email' => $data['email'] ?? null, 'last_order_at' => now()]);

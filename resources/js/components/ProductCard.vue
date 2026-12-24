@@ -1,6 +1,7 @@
 <template>
     <article class="product-card" :class="{ 'product-card--list': display === 'list' }">
         <a class="product-card__media" :href="productUrl" @click="addRecentlyViewed(product.slug)">
+            <img v-if="activeImage" class="product-card__image-fill" :src="activeImage" alt="" aria-hidden="true" loading="lazy" decoding="async">
             <span v-if="discountPercent(product)" class="badge badge--discount">-{{ discountPercent(product) }}%</span>
             <img
                 :src="activeImage"
@@ -36,8 +37,8 @@
                 <span v-for="color in visibleColors" :key="color" :title="color" :class="{ selected: color === product.variantColor }" :style="{ '--swatch': swatch(color) }"></span>
             </div>
             <div class="product-card__purchase">
-                <button class="button button--gold" type="button" @click="addVariantToCart">Add to cart</button>
-                <button class="button button--ghost" type="button" @click="buyNow">Buy now</button>
+                <button class="button button--gold" type="button" @click="buyNow">Buy now</button>
+                <button class="button button--ghost" type="button" @click="addVariantToCart">Add to cart</button>
             </div>
         </div>
     </article>
