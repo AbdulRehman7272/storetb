@@ -751,6 +751,9 @@ body.store-filter-open { overflow:hidden; }
 .product-detail .gallery__controls .cylinder-slide img { object-fit:contain; }
 .product-detail .gallery__controls .cylinder-slider { order:2; flex:0 0 60px; min-width:0; }
 .gallery__controls .gallery-color-picker { order:1; flex:0 0 38px; margin:0; padding:4px; border:0; background:none; max-height:min(435px,50vh); overflow:auto; scrollbar-width:thin; }
+.product-detail .gallery__controls .cylinder-slider,.gallery__controls .gallery-color-picker { align-self:stretch; contain:size; max-height:none; }
+.product-detail .gallery__controls .cylinder-slider__stage { height:100%; max-height:none; overflow:auto; scrollbar-width:thin; }
+#listing { scroll-margin-top:92px; }
 .gallery-color-picker__options { display:flex; flex-direction:column; align-items:center; gap:8px; padding:2px; }
 .gallery-color-picker__options .swatch-button { width:28px; height:28px; margin:0; }
 @media(max-width:760px) {

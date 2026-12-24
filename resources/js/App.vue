@@ -3,6 +3,7 @@
         <header class="site-header">
             <a class="logo" :href="$toUrl('/')" aria-label="TBrand home"><img :src="data.store.logo" alt="TBrand" width="190" height="68"></a>
             <nav class="desktop-nav" aria-label="Main navigation">
+                <a :href="$toUrl('/#listing')">Home</a>
                 <a v-if="data.store.show_super_store" :href="$toUrl('/super-store')">Super Store</a>
                 <div ref="shopMenu" class="mega" :class="{ open: shopOpen }">
                     <button type="button" :aria-expanded="shopOpen" @click="shopOpen = !shopOpen">SHOP</button>
@@ -26,6 +27,7 @@
 
         <div v-if="menuOpen" class="mobile-menu" role="dialog" aria-modal="true" aria-label="Mobile menu">
             <button class="icon-button modal__close" type="button" aria-label="Close menu" @click="menuOpen = false">×</button>
+            <a :href="$toUrl('/#listing')" @click="menuOpen = false">Home</a>
             <a v-if="data.store.show_super_store" :href="$toUrl('/super-store')">Super Store</a>
             <a :href="$toUrl('/categories')">All Categories</a>
             <a :href="$toUrl('/shop')">SHOP</a>
@@ -113,6 +115,9 @@ const closeShopOutside = (event) => {
 };
 
 onMounted(() => document.addEventListener('pointerdown', closeShopOutside));
+onMounted(() => {
+    if (window.location.hash === '#listing') document.getElementById('listing')?.scrollIntoView();
+});
 onBeforeUnmount(() => document.removeEventListener('pointerdown', closeShopOutside));
 
 const categoryGroups = computed(() => {
@@ -156,9 +161,11 @@ const HomePage = defineComponent({
         <TrustStrip />
         <section class="section-block"><div class="section-head"><div><p class="eyebrow">Shop by Category</p><h2>Main Shopping Categories</h2></div><a :href="$toUrl('/categories')">View all</a></div><div class="category-grid"><CategoryCard v-for="category in data.categories" :key="category.slug" :category="category" /></div></section>
         <section class="promo-grid"><a v-for="collection in data.collections" :key="collection.slug" :href="$toUrl('/collection/' + collection.slug)" class="promo-card"><img :src="collection.image" :alt="collection.name" width="800" height="600" loading="lazy" decoding="async"><span><small>Collection</small><strong>{{ collection.name }}</strong><em>{{ collection.description }}</em></span></a></section>
-        <ProductShelf title="New Arrivals" eyebrow="Fresh Drops" :products="newArrivals" />
-        <ProductShelf title="Best Sellers" eyebrow="Customer Favorites" :products="bestSellers" />
-        <ProductShelf title="Trending Products" eyebrow="Popular Now" :products="featuredProducts" />
+        <div id="listing">
+            <ProductShelf title="New Arrivals" eyebrow="Fresh Drops" :products="newArrivals" />
+            <ProductShelf title="Best Sellers" eyebrow="Customer Favorites" :products="bestSellers" />
+            <ProductShelf title="Trending Products" eyebrow="Popular Now" :products="featuredProducts" />
+        </div>
         <section class="newsletter"><div><p class="eyebrow">TBrand Updates</p><h2>Get new drops and private offers</h2></div><form @submit.prevent=""><label class="sr-only" for="newsletter">Email</label><input id="newsletter" type="email" placeholder="Email address"><button class="button button--gold">Subscribe</button></form></section>
         <section class="social-gallery"><img v-for="product in data.allProducts.slice(0, 6)" :key="product.slug" :src="product.images[0]" :alt="product.name" width="450" height="563" loading="lazy" decoding="async"></section>
     `,
