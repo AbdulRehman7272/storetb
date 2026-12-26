@@ -1,15 +1,20 @@
 <template>
     <div><section class="checkout-page">
         <div class="checkout-form">
-            <div class="brand-lockup"><img :src="data.store.logo" alt="TBrand"></div><p class="eyebrow">Secure Checkout</p><h1>Guest Checkout</h1>
-            <form id="guest-checkout-form" novalidate @submit.prevent="placeOrder">
+            <h1>Guest Checkout</h1>
+            <div class="checkout-payable"><span>Total payable</span><strong>{{ formatPrice(total) }}</strong></div>
+            <p class="checkout-assurances"><span v-if="cartItems.length && !shipping">Free Delivery</span><span v-if="form.payment_method === 'cod'">Cash on Delivery</span><span>Secure Checkout</span></p>
+            <form id="guest-checkout-form" novalidate @submit.prevent="!submitting && placeOrder()">
                 <details open><summary><span>1</span> Delivery details</summary><div class="form-grid">
                     <label><span>Full name <b class="required-mark" aria-hidden="true">*</b></span><input v-model.trim="form.full_name" type="text" autocomplete="name" required :class="{ invalid: errors.full_name }"><small>{{ errors.full_name }}</small></label>
                     <label><span>Phone number <b class="required-mark" aria-hidden="true">*</b></span><input v-model.trim="form.mobile" type="tel" autocomplete="tel" placeholder="03XXXXXXXXX" required :class="{ invalid: errors.mobile }"><small>{{ errors.mobile }}</small></label>
                     <label><span>City <b class="required-mark" aria-hidden="true">*</b></span><input v-model.trim="form.city" autocomplete="address-level2" required :class="{ invalid: errors.city }"><small>{{ errors.city }}</small></label>
                     <label class="checkout-address"><span>Complete address <b class="required-mark" aria-hidden="true">*</b></span><input v-model.trim="form.address" autocomplete="street-address" required :class="{ invalid: errors.address }"><small>{{ errors.address }}</small></label>
-                    <label class="checkout-address">Order notes (optional)<textarea v-model.trim="form.notes" rows="3" placeholder="Delivery instructions"></textarea></label>
                 </div></details>
+                <details class="checkout-notes">
+                    <summary>Order notes (optional)</summary>
+                    <label class="form-grid"><textarea v-model.trim="form.notes" aria-label="Order notes" rows="2" placeholder="Delivery instructions"></textarea></label>
+                </details>
                 <details open><summary><span>2</span> Payment Method</summary>
                     <div class="payment-choice"><label class="radio-card"><input v-model="form.payment_method" type="radio" value="cod"> <span><strong>Cash on Delivery</strong><small>Pay when your order arrives</small></span></label><label class="radio-card"><input v-model="form.payment_method" type="radio" value="manual"> <span><strong>Bank / Wallet Transfer</strong><small>Send payment and upload proof</small></span></label></div>
                     <div v-if="form.payment_method === 'manual'" class="bank-payment-panel">
@@ -40,19 +45,22 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import OrderSummary from './OrderSummary.vue';
 import { useCommerce } from '../composables/useCommerce';
 import { trackMeta } from '../tracking';
-const { data, cartItems, total, state, clearCart, toast, toUrl } = useCommerce();
+const { data, cartItems, total, shipping, state, clearCart, toast, toUrl, formatPrice } = useCommerce();
 const form = reactive({ full_name:'', mobile:'', address:'', city:'', payment_method:'cod', payment_account_id:'', transaction_reference:'', notes:'' });
 watch(() => form.payment_method, (method) => { state.paymentMethod = method; }, { immediate: true });
 const errors = reactive({}); const proof = ref(null); const submitting = ref(false); const submitError = ref('');
 const selectedAccount = computed(()=>data.paymentAccounts?.find(a=>String(a.id)===String(form.payment_account_id)));
-onMounted(() => trackMeta('InitiateCheckout', {
+onMounted(() => {
+    if (!cartItems.value.length) return;
+    trackMeta('InitiateCheckout', {
     value: Number(total.value || 0),
     currency: 'PKR',
     content_type: 'product',
     content_ids: [...new Set(cartItems.value.map(item => String(item.product.id)))],
     contents: cartItems.value.map(item => ({ id: String(item.product.id), quantity: Number(item.quantity) })),
     num_items: cartItems.value.reduce((sum, item) => sum + Number(item.quantity), 0),
-}));
+    });
+});
 function validate() {
     Object.keys(errors).forEach(key => delete errors[key]);
     if (!form.full_name) errors.full_name = 'Full name is required.';

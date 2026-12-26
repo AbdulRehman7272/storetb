@@ -78,6 +78,12 @@ export function formatPrice(value) {
     return `${data.store?.currency || 'Rs.'} ${Number(value || 0).toLocaleString('en-PK')}`;
 }
 
+export function isUnstitched(product) {
+    return product.unstitched === true || /\bun[\s-]*stitched\b/i.test(
+        [product.name, product.fabric, product.description, product.short_description, ...(product.sizes || [])].join(' ')
+    );
+}
+
 export function discountPercent(product) {
     if (!product.original_price || product.original_price <= product.price) return null;
     return Math.round(((product.original_price - product.price) / product.original_price) * 100);
@@ -163,7 +169,7 @@ export function useCommerce() {
                 key, slug: product.slug, product_id: product.id, variant_id: selected?.id || null,
                 color, size, price: selected?.price ?? product.price, quantity, image,
                 product_name: product.name,
-                product_snapshot: { id: product.id, slug: product.slug, name: product.name, price: product.price, images: image ? [image] : [], variants: [] },
+                product_snapshot: { id: product.id, slug: product.slug, name: product.name, price: product.price, images: image ? [image] : [], variants: [], unstitched: isUnstitched(product) },
                 variant_snapshot: selected ? { id: selected.id, color: selected.color, size: selected.size, price: selected.price, images: selected.images || (image ? [image] : []) } : null,
             });
         }

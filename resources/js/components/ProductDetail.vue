@@ -41,8 +41,9 @@
             </section>
 
             <section class="product-panel">
-                <p class="eyebrow">{{ category?.name }} · {{ product.subcategory }}</p>
+                <p class="eyebrow">{{ category?.name || product.subcategory }}</p>
                 <h1 itemprop="name">{{ product.name }}</h1>
+                <p v-if="unstitchedLabel" class="product-type-label">{{ unstitchedLabel }}</p>
                 <ul class="product-benefits" aria-label="Order benefits">
                     <li><span aria-hidden="true">🚚</span><div>Free Delivery<small v-if="Number(data.store.shipping_fee) > 0 && Number(data.store.free_shipping_threshold) > 0">On orders of {{ formatPrice(data.store.free_shipping_threshold) }} or more</small><small v-else-if="Number(data.store.shipping_fee) > 0">On eligible orders</small></div></li>
                     <li><span aria-hidden="true">💵</span> Cash on Delivery</li>
@@ -68,7 +69,7 @@
                         <input v-model.number="quantity" type="number" min="1" aria-label="Quantity">
                         <button type="button" aria-label="Increase quantity" @click="quantity += 1">+</button>
                     </div>
-                    <button class="button button--gold" type="button" @click="buyNow">Buy now</button>
+                    <button class="button button--gold" type="button" :disabled="buying" @click="buyNow">Buy now</button>
                 </div>
 
                 <div class="product-secondary-actions">
@@ -101,13 +102,19 @@
                 <img :src="selectedImage" :alt="product.name" width="1200" height="1500">
             </div>
         </div>
+        <Teleport to="body">
+            <div v-if="!viewer" class="mobile-purchase-bar">
+                <div><strong>{{ formatPrice(price) }}</strong><small v-if="freeDelivery">Free Delivery</small></div>
+                <button class="button button--gold" type="button" :disabled="buying" @click="buyNow">Buy now</button>
+            </div>
+        </Teleport>
     </article>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
 import ProductGrid from './ProductGrid.vue';
-import { categoryBySlug, discountPercent, formatPrice, useCommerce } from '../composables/useCommerce';
+import { categoryBySlug, discountPercent, formatPrice, isUnstitched, useCommerce } from '../composables/useCommerce';
 import { trackMeta } from '../tracking';
 
 const props = defineProps({
@@ -121,6 +128,7 @@ const requestedVariant = props.product.variants?.find((item) => item.sku === req
 const selectedColor = ref(requestedVariant?.color || props.product.colors[0]);
 const selectedSize = ref(requestedVariant?.size || props.product.sizes[0]);
 const quantity = ref(1);
+const buying = ref(false);
 const imageIndex = ref(0);
 const viewer = ref(false);
 
@@ -132,6 +140,15 @@ const images = computed(() => selectedVariant.value?.images?.length
 const selectedImage = computed(() => images.value[imageIndex.value] || images.value[0]);
 const availableSizes = computed(() => [...new Set((props.product.variants || []).filter((item) => item.color === selectedColor.value).map((item) => item.size).filter(Boolean))]);
 const price = computed(() => selectedVariant.value?.price ?? props.product.price);
+const unstitchedLabel = computed(() => {
+    if (!isUnstitched(props.product)) return '';
+    const text = [props.product.name, props.product.description].join(' ');
+    return /\b(?:3|three)[\s-]*piece\b/i.test(text) ? 'Unstitched 3-Piece' : 'Unstitched';
+});
+const freeDelivery = computed(() => {
+    const threshold = Number(data.store.free_shipping_threshold);
+    return Number(data.store.shipping_fee) === 0 || (threshold > 0 && price.value * quantity.value >= threshold);
+});
 const whatsappUrl = computed(() => createWhatsAppUrl([
     `TBrand product inquiry`,
     `Product: ${props.product.name}`,
@@ -160,11 +177,12 @@ onMounted(() => {
 });
 
 function add() {
-    addToCart(props.product, { color: selectedColor.value, size: selectedSize.value, quantity: quantity.value, variant: selectedVariant.value });
+    return addToCart(props.product, { color: selectedColor.value, size: selectedSize.value, quantity: quantity.value, variant: selectedVariant.value });
 }
 
 function buyNow() {
-    add();
+    if (buying.value || !add()) return;
+    buying.value = true;
     window.location.href = toUrl('/checkout');
 }
 

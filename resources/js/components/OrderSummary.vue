@@ -3,7 +3,7 @@
         <div class="section-head section-head--compact">
             <div>
                 <p class="eyebrow">Order Summary</p>
-                <h2>{{ cartItems.length }} items</h2>
+                <h2>{{ cartItems.length }} {{ cartItems.length === 1 ? 'item' : 'items' }}</h2>
             </div>
             <a :href="$toUrl('/cart')">Edit cart</a>
         </div>
@@ -13,7 +13,7 @@
                 <img v-if="item.image" :src="item.image" alt="" width="48" height="60" loading="lazy">
                 <div>
                     <strong>{{ item.product.name }}</strong>
-                    <small>{{ item.color }} / {{ item.size }} · Qty {{ item.quantity }}</small>
+                    <small>{{ item.color }} / {{ item.size === 'One Size' && isUnstitched(item.product) ? 'Unstitched' : item.size }} · Qty {{ item.quantity }}</small>
                     <small>{{ formatPrice(item.price * item.quantity) }}</small>
                 </div>
                 <button class="icon-button" type="button" :aria-label="`Remove ${item.product.name}`" title="Remove item" @click="removeFromCart(item.key)">&times;</button>
@@ -55,7 +55,7 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import { useCommerce } from '../composables/useCommerce';
+import { isUnstitched, useCommerce } from '../composables/useCommerce';
 
 defineProps({ checkout: Boolean });
 const { data, cartItems, subtotal, shipping, discount, advanceDiscount, advanceFreeShipping, total, applyCoupon, createWhatsAppUrl, formatPrice, removeFromCart } = useCommerce();
