@@ -50,6 +50,7 @@ class StoreProductRequest extends FormRequest
             'stock' => ['nullable', 'integer', 'min:0'],
             'status' => ['required', 'in:draft,published,scheduled,archived'],
             'is_featured' => ['nullable', 'boolean'],
+            'meta_featured' => ['sometimes', 'boolean'],
             'image' => ['nullable', 'image', 'max:4096'],
             'collection_ids' => ['nullable', 'array'],
             'collection_ids.*' => ['exists:collections,id'],

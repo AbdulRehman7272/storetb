@@ -52,6 +52,7 @@ class CommerceFlowTest extends TestCase
                 'name' => 'One Minute Product',
                 'product_type' => 'variant',
                 'status' => 'published',
+                'meta_featured' => 1,
                 'variants' => [[
                     'color' => 'Default',
                     'sku' => 'TB-ONE-MINUTE',
@@ -68,6 +69,8 @@ class CommerceFlowTest extends TestCase
             'name' => 'One Minute Product',
             'status' => 'published',
             'product_type' => 'variant',
+            'meta_featured' => true,
+            'is_featured' => false,
         ]);
     }
 

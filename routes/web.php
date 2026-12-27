@@ -45,6 +45,7 @@ Route::get('/catalog/products', [StorefrontController::class, 'catalog'])->name(
 Route::get('/catalog/products/{slug}', [StorefrontController::class, 'catalogProduct'])->name('catalog.products.show');
 Route::get('/collection/{slug}', [StorefrontController::class, 'collection'])->name('collection.show');
 Route::get('/product/{slug}', [StorefrontController::class, 'product'])->name('product.show');
+Route::get('/feeds/meta-catalog.csv', \App\Http\Controllers\MetaCatalogController::class)->name('feeds.meta-catalog');
 Route::get('/search', [StorefrontController::class, 'search'])->name('search');
 Route::get('/cart', [StorefrontController::class, 'cart'])->name('cart.index');
 Route::post('/cart/{product:slug}', [CartController::class, 'add'])->name('cart.add');

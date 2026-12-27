@@ -248,6 +248,9 @@ class ProductController extends Controller
         $data['regular_price'] = $data['regular_price'] ?? 0;
         $data['stock'] = $data['stock'] ?? 0;
         $data['is_featured'] = $request->boolean('is_featured');
+        if ($request->has('meta_featured')) {
+            $data['meta_featured'] = $request->boolean('meta_featured');
+        }
         $data['published_at'] = $data['status'] === 'published' ? ($product->published_at ?? now()) : null;
         $data['description'] = HtmlSanitizer::clean($data['description'] ?? null);
         $category = filled($data['category_id'] ?? null) ? Category::query()->find($data['category_id']) : null;
