@@ -6,6 +6,17 @@ use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
 {
+    public const STATUSES = [
+        'new' => 'New', 'dispatched' => 'Dispatched', 'delivered' => 'Delivered',
+        'settled' => 'Settled', 'returned' => 'Returned', 'deleted' => 'Deleted', 'cancelled' => 'Cancelled',
+    ];
+
+    public const LEGACY_STATUSES = ['confirmed' => 'new', 'packed' => 'new', 'shipped' => 'dispatched', 'exchanged' => 'returned'];
+
+    public function displayStatus(): string
+    {
+        return self::LEGACY_STATUSES[$this->status] ?? $this->status;
+    }
     protected $guarded = [];
 
     protected function casts(): array

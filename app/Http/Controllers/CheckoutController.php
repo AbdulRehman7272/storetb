@@ -168,6 +168,19 @@ class CheckoutController extends Controller
 
     public function storeFrontend(Request $request): JsonResponse
     {
+        $order = $this->createOrder($request);
+        return response()->json([
+            'message' => 'Order placed successfully.',
+            'order_number' => $order->order_number,
+            'order_id' => $order->id,
+            'total' => (float) $order->grand_total,
+            'confirmation_url' => URL::temporarySignedRoute('order-confirmation.show', now()->addDays(30), ['order' => $order]),
+        ]);
+    }
+
+    public function createOrder(Request $request, bool $manualEntry = false): Order
+    {
+        $override = $manualEntry ? ($request->validate(['grand_total' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99', 'decimal:0,2']])['grand_total'] ?? null) : null;
         $data = $request->validate([
             'full_name' => ['required', 'string', 'max:255'], 'mobile' => ['required', 'regex:/^(\+92|0)?3\d{9}$/'], 'email' => ['nullable', 'email', 'max:255'],
             'province' => ['nullable', 'string', 'max:100'], 'city' => ['required', 'string', 'max:100'], 'address' => ['required', 'string', 'max:1000'], 'notes' => ['nullable', 'string', 'max:1000'],
@@ -177,7 +190,7 @@ class CheckoutController extends Controller
         ]);
 
         $data['province'] ??= 'Not provided';
-        $order = DB::transaction(function () use ($request, $data) {
+        return DB::transaction(function () use ($request, $data, $manualEntry, $override) {
             $customer = Customer::query()->firstOrCreate(['mobile' => $data['mobile']], ['name' => $data['full_name'], 'email' => $data['email'] ?? null]);
             $customer->update(['name' => $data['full_name'], 'email' => $data['email'] ?? null, 'last_order_at' => now()]);
             $customer->addresses()->updateOrCreate(['address' => $data['address'], 'city' => $data['city']], ['province' => $data['province'], 'is_default' => true]);
@@ -191,6 +204,9 @@ class CheckoutController extends Controller
             $shippingMethod = ShippingMethod::query()->where('is_active', true)->first();
             ['shipping' => $shipping, 'discount' => $paymentDiscount] = $this->paymentAdjustments($subtotal, $data['payment_method']);
             $order = Order::create(['order_number' => 'TB-'.now()->format('ymd').'-'.strtoupper(Str::random(5)), 'customer_id' => $customer->id, 'shipping_method_id' => $shippingMethod?->id, 'customer_name' => $data['full_name'], 'mobile' => $data['mobile'], 'email' => $data['email'] ?? null, 'province' => $data['province'], 'city' => $data['city'], 'address' => $data['address'], 'customer_notes' => $data['notes'] ?? null, 'subtotal' => $subtotal, 'discount_total' => $paymentDiscount, 'shipping_total' => $shipping, 'grand_total' => max(0, $subtotal - $paymentDiscount + $shipping), 'payment_method' => $data['payment_method'], 'payment_account_id' => $data['payment_account_id'] ?? null, 'payment_status' => $data['payment_method'] === 'manual' ? 'verification_pending' : 'unpaid']);
+            if ($override !== null) {
+                $order->update(['grand_total' => $override]);
+            }
             foreach ($lines as $line) {
                 $product = $line['product']; $variant = $line['variant']; $quantity = $line['line']['quantity']; $previous = $line['stock']->stock;
                 OrderItem::create(['order_id' => $order->id, 'product_id' => $product->id, 'product_variant_id' => $variant?->id, 'product_name' => $product->name, 'variant_name' => $variant?->name, 'sku' => $variant?->sku ?: $product->sku, 'image' => $variant?->image ?: $product->primaryMedia?->path, 'quantity' => $quantity, 'unit_price' => $line['price'], 'line_total' => $line['price'] * $quantity]);
@@ -200,17 +216,10 @@ class CheckoutController extends Controller
             }
             $payment = Payment::create(['order_id' => $order->id, 'payment_account_id' => $data['payment_account_id'] ?? null, 'amount' => $order->grand_total, 'method' => $data['payment_method'], 'status' => $order->payment_status, 'transaction_reference' => $data['transaction_reference'] ?? null]);
             if ($request->hasFile('payment_screenshot')) { $file = $request->file('payment_screenshot'); $path = $file->store('payment-proofs'); PaymentProof::create(['order_id' => $order->id, 'payment_id' => $payment->id, 'path' => $path, 'original_name' => $file->getClientOriginalName(), 'mime_type' => $file->getMimeType(), 'size' => $file->getSize(), 'status' => 'verification_pending']); }
-            OrderStatusHistory::create(['order_id' => $order->id, 'status' => 'new', 'payment_status' => $order->payment_status, 'note' => 'Order placed through storefront.']);
+            OrderStatusHistory::create(['order_id' => $order->id, 'status' => 'new', 'payment_status' => $order->payment_status, 'user_id' => $manualEntry ? auth()->id() : null, 'note' => $manualEntry ? 'Order entered by admin.' : 'Order placed through storefront.']);
             $customer->increment('orders_count'); $customer->increment('total_spent', $order->grand_total);
             return $order;
         });
-        return response()->json([
-            'message' => 'Order placed successfully.',
-            'order_number' => $order->order_number,
-            'order_id' => $order->id,
-            'total' => (float) $order->grand_total,
-            'confirmation_url' => URL::temporarySignedRoute('order-confirmation.show', now()->addDays(30), ['order' => $order]),
-        ]);
     }
 
     private function cart(): Cart

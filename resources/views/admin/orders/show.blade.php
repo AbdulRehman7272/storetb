@@ -1,15 +1,14 @@
 @extends('layouts.admin')
 @section('title', 'Order '.$order->order_number)
 @section('content')
-<div class="toolbar"><form method="post" action="{{ route('admin.orders.destroy',$order) }}" onsubmit="return confirm('Delete this order permanently?')">@csrf @method('DELETE')<button class="btn admin-danger-btn"><i data-lucide="trash-2"></i>Delete Order</button></form></div>
 <div class="admin-grid">
     <section class="panel"><h2>Customer</h2><p><strong>{{ $order->customer_name }}</strong><br>{{ $order->mobile }}<br>{{ $order->city }}, {{ $order->province }}</p><p>{{ $order->address }}</p><div class="page-actions" style="justify-content:flex-start"><a class="action-btn secondary" href="tel:{{ $order->mobile }}"><i data-lucide="phone"></i>Call</a><a class="action-btn" href="https://wa.me/92{{ ltrim($order->mobile,'0') }}" target="_blank"><i data-lucide="message-circle"></i>WhatsApp</a></div></section>
-    <section class="panel"><h2>Order Status</h2><form class="status-form" method="post" action="{{ route('admin.orders.update',$order) }}">@csrf @method('PATCH')<select name="status">@foreach(['new','confirmed','packed','shipped','delivered','cancelled','returned','exchanged'] as $s)<option @selected($order->status===$s)>{{ $s }}</option>@endforeach</select><select name="payment_status">@foreach(['unpaid','verification_pending','verified','rejected','partially_paid','refunded'] as $s)<option @selected($order->payment_status===$s)>{{ $s }}</option>@endforeach</select><input name="courier" value="{{ $order->courier }}" placeholder="Courier"><input name="tracking_number" value="{{ $order->tracking_number }}" placeholder="Tracking number"><textarea name="internal_notes" placeholder="Internal notes">{{ $order->internal_notes }}</textarea><input name="note" placeholder="Timeline note"><button class="btn"><i data-lucide="save"></i>Update Order</button></form></section>
+    <section class="panel"><h2>Edit order</h2><form class="status-form" id="edit-order" enctype="multipart/form-data" method="post" action="{{ route('admin.orders.update',$order) }}">@csrf @method('PATCH')<label>Order total (PKR)<input type="number" name="grand_total" min="0" max="9999999999.99" step="0.01" required value="{{ old('grand_total', $order->grand_total) }}"></label><label>Customer name<input name="customer_name" value="{{ old('customer_name', $order->customer_name) }}" required maxlength="255"></label><label>Mobile number<input name="mobile" type="tel" value="{{ old('mobile', $order->mobile) }}" required maxlength="30"></label><label>City<input name="city" value="{{ old('city', $order->city) }}" required maxlength="100"></label><label>Complete address<textarea name="address" required maxlength="1000">{{ old('address', $order->address) }}</textarea></label><select name="status">@foreach(\App\Models\Order::STATUSES as $s => $label)<option value="{{ $s }}" @selected($order->displayStatus()===$s)>{{ $label }}</option>@endforeach</select><select name="payment_status">@foreach(['unpaid','verification_pending','verified','rejected','partially_paid','refunded'] as $s)<option @selected($order->payment_status===$s)>{{ $s }}</option>@endforeach</select><input name="courier" value="{{ $order->courier }}" placeholder="Courier"><input name="tracking_number" value="{{ $order->tracking_number }}" placeholder="Tracking number"><textarea name="internal_notes" placeholder="Internal notes">{{ $order->internal_notes }}</textarea><input name="note" placeholder="Timeline note"><button class="btn"><i data-lucide="save"></i>Update Order</button></form></section>
 </div>
 
 <section class="panel data-panel order-items-panel">
     <div class="panel-heading"><h2>Items</h2></div>
-    <div class="table-responsive"><table class="table"><thead><tr><th>Product</th><th>SKU</th><th>Qty</th><th>Total</th></tr></thead><tbody>
+    <div class="table-responsive"><table class="table"><thead><tr><th>Product</th><th>SKU</th><th>Qty</th><th>Total</th><th>Photo</th></tr></thead><tbody>
     @foreach($order->items as $item)
         @php
             $image = $item->image ?: $item->variant?->image ?: $item->product?->imageUrl();
@@ -19,7 +18,15 @@
         @endphp
         <tr class="order-product-row" data-order-item="{{ $item->id }}">
             <td><button type="button" class="order-product-trigger" data-order-product-open="{{ $item->id }}"><img src="{{ $image ? asset($image) : '' }}" alt="{{ $item->product_name }}"><span><strong>{{ $item->product_name }}</strong><small>{{ $item->variant_name }}</small><em>View details</em></span></button></td>
-            <td>{{ $item->sku }}</td><td>{{ $item->quantity }}</td><td>PKR {{ number_format($item->line_total) }}</td>
+            <td>{{ $item->sku }}</td><td>{{ $item->quantity }}</td><td>PKR {{ number_format($item->line_total) }}</td><td>
+                <div data-replacement-row>
+                    <input type="hidden" form="edit-order" name="item_products[{{ $item->id }}]" value="{{ old('item_products.'.$item->id) }}">
+                    <button class="btn-small secondary" type="button" data-open-picker>Change product</button>
+                    <button class="btn-small secondary" type="button" data-reset-picker @if(!old('item_products.'.$item->id)) hidden @endif>Undo</button>
+                    <div data-picked-product aria-live="polite">@if(old('item_products.'.$item->id)) Replacement selected @endif</div>
+                </div>
+                <label>Replace photo<input form="edit-order" type="file" name="item_images[{{ $item->id }}]" accept="image/jpeg,image/png,image/webp"></label>
+            </td>
         </tr>
         @push('scripts')
         <script type="application/json" id="order-item-data-{{ $item->id }}">{!! json_encode([
@@ -52,6 +59,7 @@
         </div>
     </div></div>
 </div>
+@include('admin.orders.replacement-picker')
 @endsection
 
 @push('scripts')

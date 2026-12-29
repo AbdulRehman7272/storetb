@@ -271,6 +271,36 @@ class CommerceFlowTest extends TestCase
         $this->assertDatabaseHas('orders', ['customer_name' => 'Vue Customer', 'payment_method' => 'cod']);
     }
 
+    public function test_admin_can_add_and_mark_an_order_deleted(): void
+    {
+        $product = Product::where('status', 'published')->firstOrFail();
+        $this->actingAs($this->owner());
+        $this->get(route('admin.orders.index'))->assertOk()->assertSee('Add order');
+        $this->post(route('admin.orders.store'), $this->frontendCheckoutPayload($product))
+            ->assertSessionHasNoErrors()->assertRedirect();
+
+        $order = Order::latest('id')->firstOrFail();
+        $this->assertSame('Order entered by admin.', $order->histories()->firstOrFail()->note);
+        $order->update(['status' => 'shipped']);
+        $this->get(route('admin.orders.index', ['status' => 'dispatched']))
+            ->assertOk()->assertSee($order->order_number)->assertSee('Dispatched');
+        $this->patch(route('admin.orders.update', $order), ['status' => 'deleted', 'payment_status' => 'unpaid'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('deleted', $order->fresh()->status);
+        $this->assertCount(1, $order->items);
+        $item = $order->items->first();
+        $previousStock = $product->fresh()->stock;
+        $replacement = Product::create(['name' => 'Replacement test item', 'status' => 'published', 'product_type' => 'single', 'regular_price' => 1500, 'stock' => 5]);
+        $this->patch(route('admin.orders.update', $order), [
+            'status' => 'new', 'payment_status' => 'unpaid',
+            'item_products' => [$item->id => $replacement->id.':'],
+        ])->assertSessionHasNoErrors();
+        $this->assertEquals($replacement->id, $item->fresh()->product_id);
+        $this->assertEquals($previousStock + $item->quantity, $product->fresh()->stock);
+        $this->assertEquals(5 - $item->quantity, $replacement->fresh()->stock);
+        $this->assertEquals($order->grand_total, $order->fresh()->grand_total);
+    }
+
     public function test_meta_purchase_uses_saved_order_data_and_is_stable_on_confirmation_refresh(): void
     {
         $product = Product::query()->where('status', 'published')->firstOrFail();
