@@ -1390,6 +1390,10 @@ body:has(.drawer-backdrop), body:has(.modal-backdrop) { overflow:hidden; }
 .admin-body .filters input,.admin-body .filters select,.admin-body .bulk select,.admin-body .status-form input,.admin-body .status-form select,.admin-body .status-form textarea { height:40px; width:100%; min-width:0; padding:8px 10px; border:1px solid #cfd5dc; border-radius:5px; background:#fff; color:#20242a; font:400 14px/1.2 Arial,sans-serif; }
 .admin-body .status-form textarea { height:90px; resize:vertical; }
 .admin-body .filters input::placeholder { color:#8a929d; }
+@media (max-width:760px) {
+    .admin-body .filters.order-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .admin-body .order-filters input[name="search"] { grid-column:1/-1; }
+}
 .admin-body .data-panel { padding:0; overflow:hidden; }
 .admin-body .table-responsive { overflow:auto; }
 .admin-body .table { width:100%; margin:0; border-collapse:collapse; color:#292e35; font-size:14px; }

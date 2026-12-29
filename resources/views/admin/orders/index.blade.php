@@ -2,9 +2,9 @@
 @section('title', 'Orders')
 @section('content')
 <div class="toolbar"><button type="button" class="btn" data-bs-toggle="modal" data-bs-target="#manualOrder"><i data-lucide="plus"></i>Add order</button></div>
-<form class="filters" method="get">
+<form class="filters order-filters" method="get">
     <input name="search" value="{{ request('search') }}" placeholder="Order, customer or mobile">
-    <select name="status"><option value="">All order statuses</option>@foreach(\App\Models\Order::STATUSES as $status => $label)<option value="{{ $status }}" @selected(request('status')===$status)>{{ $label }}</option>@endforeach</select>
+    <select name="status"><option value="all" @selected(request('status') === 'all')>All order statuses</option>@foreach(\App\Models\Order::STATUSES as $status => $label)<option value="{{ $status }}" @selected(request('status', 'new')===$status)>{{ $label }}</option>@endforeach</select>
     <select name="payment_status"><option value="">All payments</option>@foreach(['unpaid','verification_pending','verified','rejected','partially_paid','refunded'] as $status)<option value="{{ $status }}" @selected(request('payment_status')===$status)>{{ str($status)->headline() }}</option>@endforeach</select>
     <input type="date" name="from" value="{{ request('from') }}" title="From date">
     <input type="date" name="to" value="{{ request('to') }}" title="To date">

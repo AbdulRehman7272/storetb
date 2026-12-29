@@ -20,8 +20,8 @@ class OrderController extends Controller
         $query = Order::query()
             ->with('customer', 'paymentAccount', 'items.variant', 'items.product.primaryMedia')
             ->withCount('items');
-        if ($request->filled('status')) {
-            $status = $request->input('status');
+        $status = $request->string('status', 'new')->toString();
+        if (array_key_exists($status, Order::STATUSES)) {
             $query->whereIn('status', [$status, ...array_keys(Order::LEGACY_STATUSES, $status, true)]);
         }
         foreach (['payment_status', 'payment_method', 'city', 'province'] as $filter) {
