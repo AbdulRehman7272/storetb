@@ -96,12 +96,12 @@ function move(direction) {
     index.value = (index.value + direction + total) % total;
 }
 
-function addVariantToCart() {
-    addToCart(props.product, { color: props.product.variantColor || props.product.colors?.[0] });
+function addVariantToCart(buyNow = false) {
+    addToCart(props.product, { color: props.product.variantColor || props.product.colors?.[0] }, buyNow);
 }
 
 function buyNow() {
-    addVariantToCart();
+    addVariantToCart(true);
     window.location.href = toUrl('/checkout');
 }
 

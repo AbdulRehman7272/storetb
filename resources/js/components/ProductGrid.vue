@@ -403,12 +403,12 @@ function selectQuickColor(color) {
     quickImage.value = quickImages.value[0] || '';
 }
 
-function addQuickToCart() {
-    addToCart(quickView.value, { color: quickColor.value, variant: quickVariant.value });
+function addQuickToCart(buyNow = false) {
+    addToCart(quickView.value, { color: quickColor.value, variant: quickVariant.value }, buyNow);
 }
 
 function buyQuickNow() {
-    addQuickToCart();
+    addQuickToCart(true);
     window.location.href = `${data.baseUrl || ''}/checkout`;
 }
 </script>

@@ -45,6 +45,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import OrderSummary from './OrderSummary.vue';
 import { useCommerce } from '../composables/useCommerce';
 import { trackMeta } from '../tracking';
+import { trackJourney } from '../customerJourney';
 const { data, cartItems, total, shipping, state, clearCart, toast, toUrl, formatPrice } = useCommerce();
 const form = reactive({ full_name:'', mobile:'', address:'', city:'', payment_method:'cod', payment_account_id:'', transaction_reference:'', notes:'' });
 watch(() => form.payment_method, (method) => { state.paymentMethod = method; }, { immediate: true });
@@ -52,6 +53,7 @@ const errors = reactive({}); const proof = ref(null); const submitting = ref(fal
 const selectedAccount = computed(()=>data.paymentAccounts?.find(a=>String(a.id)===String(form.payment_account_id)));
 onMounted(() => {
     if (!cartItems.value.length) return;
+    trackJourney('checkout_cart_opened');
     trackMeta('InitiateCheckout', {
     value: Number(total.value || 0),
     currency: 'PKR',
@@ -68,7 +70,9 @@ function validate() {
     if (!form.address) errors.address = 'Complete address is required.';
     if (!form.city) errors.city = 'City is required.';
     if (form.payment_method === 'manual' && !form.payment_account_id) errors.payment_account_id = 'Choose the account you paid.';
-    return !Object.keys(errors).length;
+    const valid = !Object.keys(errors).length;
+    if (!valid) trackJourney('checkout_validation_failed');
+    return valid;
 }
 async function placeOrder(){submitError.value='';if(!validate()){submitError.value='Please correct the highlighted fields above.';document.querySelector('.invalid')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(!cartItems.value.length){submitError.value='Your cart is empty.';return}submitting.value=true;const body=new FormData();Object.entries(form).forEach(([k,v])=>body.append(k,v??''));cartItems.value.forEach((item,i)=>{body.append(`items[${i}][product_id]`,item.product.id);if(item.variant_id)body.append(`items[${i}][variant_id]`,item.variant_id);body.append(`items[${i}][quantity]`,item.quantity)});if(proof.value)body.append('payment_screenshot',proof.value);try{const response=await fetch(toUrl('/checkout/order'),{method:'POST',headers:{'X-CSRF-TOKEN':data.csrfToken,'Accept':'application/json'},body});const result=await response.json();if(!response.ok){const first=result.errors?Object.values(result.errors)[0]?.[0]:result.message;throw new Error(first||'Order could not be placed.')}state.order={number:result.order_number,customer:{...form},items:cartItems.value,total:result.total ?? total.value};clearCart();window.location.href=result.confirmation_url||toUrl('/order-confirmation')}catch(error){submitError.value=error.message;toast(error.message,'error')}finally{submitting.value=false}}
 </script>

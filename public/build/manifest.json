@@ -1,6 +1,6 @@
 {
-  "_OrderSummary-DN3ObJdz.js": {
-    "file": "assets/OrderSummary-DN3ObJdz.js",
+  "_OrderSummary-DAqOFdC8.js": {
+    "file": "assets/OrderSummary-DAqOFdC8.js",
     "name": "OrderSummary",
     "imports": [
       "resources/js/app.js"
@@ -22,7 +22,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-B0s9-YJA.js",
+    "file": "assets/app-TuMXRyum.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -34,27 +34,27 @@
     ]
   },
   "resources/js/components/CartPage.vue": {
-    "file": "assets/CartPage-Cr18NJ3T.js",
+    "file": "assets/CartPage-C9MVd0dG.js",
     "name": "CartPage",
     "src": "resources/js/components/CartPage.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_OrderSummary-DN3ObJdz.js",
+      "_OrderSummary-DAqOFdC8.js",
       "resources/js/app.js"
     ]
   },
   "resources/js/components/CheckoutPage.vue": {
-    "file": "assets/CheckoutPage-BKCLdWpT.js",
+    "file": "assets/CheckoutPage-CD1g7aSn.js",
     "name": "CheckoutPage",
     "src": "resources/js/components/CheckoutPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_OrderSummary-DN3ObJdz.js"
+      "_OrderSummary-DAqOFdC8.js"
     ]
   },
   "resources/js/components/ProductDetail.vue": {
-    "file": "assets/ProductDetail-BuDSdC2f.js",
+    "file": "assets/ProductDetail-UBTqeryB.js",
     "name": "ProductDetail",
     "src": "resources/js/components/ProductDetail.vue",
     "isDynamicEntry": true,
@@ -63,7 +63,7 @@
     ]
   },
   "resources/js/components/UtilityPage.vue": {
-    "file": "assets/UtilityPage-DH0V9-_g.js",
+    "file": "assets/UtilityPage-DO18n5dP.js",
     "name": "UtilityPage",
     "src": "resources/js/components/UtilityPage.vue",
     "isDynamicEntry": true,

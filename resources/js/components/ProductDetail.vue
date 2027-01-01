@@ -176,12 +176,12 @@ onMounted(() => {
     });
 });
 
-function add() {
-    return addToCart(props.product, { color: selectedColor.value, size: selectedSize.value, quantity: quantity.value, variant: selectedVariant.value });
+function add(buyNow = false) {
+    return addToCart(props.product, { color: selectedColor.value, size: selectedSize.value, quantity: quantity.value, variant: selectedVariant.value }, buyNow);
 }
 
 function buyNow() {
-    if (buying.value || !add()) return;
+    if (buying.value || !add(true)) return;
     buying.value = true;
     window.location.href = toUrl('/checkout');
 }

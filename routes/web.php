@@ -54,6 +54,8 @@ Route::delete('/cart/item/{item}', [CartController::class, 'remove'])->name('car
 Route::get('/checkout', [StorefrontController::class, 'checkout'])->name('checkout.index');
 Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout.store');
 Route::post('/checkout/order', [CheckoutController::class, 'storeFrontend'])->name('checkout.frontend');
+Route::post('/journey/events', \App\Http\Controllers\CustomerJourneyController::class)
+    ->middleware('throttle:60,1,customer-journey')->name('journey.events');
 Route::get('/checkout/success/{order}', [CheckoutController::class, 'success'])->middleware('signed')->name('checkout.success');
 Route::get('/order-confirmation', fn () => app(StorefrontController::class)->simple('order-confirmation'))->name('order-confirmation');
 Route::get('/order-confirmation/{order}/meta-purchase', [StorefrontController::class, 'orderPurchase'])->middleware('signed')->name('order-confirmation.purchase');
@@ -94,6 +96,8 @@ Route::prefix($adminPath)->name('admin.')->group(function () {
         Route::get('customers', [CustomerController::class, 'index'])->middleware('permission:manage-customers')->name('customers.index');
         Route::get('inventory', [InventoryController::class, 'index'])->middleware('permission:manage-inventory')->name('inventory.index');
         Route::get('reports', [ReportController::class, 'index'])->middleware('permission:manage-reports')->name('reports.index');
+        Route::get('reports/customer-journey', \App\Http\Controllers\Admin\CustomerJourneyReportController::class)
+            ->middleware('permission:manage-reports')->name('reports.customer-journey');
         Route::resource('pages', AdminPageController::class)->except('show', 'destroy')->middleware('permission:manage-pages');
         Route::get('roles', [RoleController::class, 'index'])->middleware('permission:manage-staff')->name('roles.index');
         Route::get('settings', [SettingsController::class, 'edit'])->middleware('permission:manage-settings')->name('settings.edit');

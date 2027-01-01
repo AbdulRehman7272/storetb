@@ -38,6 +38,9 @@
             ] as [$label,$route,$icon])
                 <a class="{{ request()->routeIs($route) ? 'active' : '' }}" href="{{ route($route) }}"><i data-lucide="{{ $icon }}"></i><span>{{ $label }}</span></a>
             @endforeach
+            @if(request()->user()?->canDo('manage-reports') && Route::has('admin.reports.customer-journey'))
+                <a class="{{ request()->routeIs('admin.reports.customer-journey') ? 'active' : '' }}" href="{{ route('admin.reports.customer-journey') }}"><i data-lucide="chart-column"></i><span>Customer Journey</span></a>
+            @endif
         </nav>
     </aside>
     <div class="admin-main">

@@ -1,5 +1,6 @@
 import { computed, reactive, watch } from 'vue';
 import { trackMeta } from '../tracking';
+import { trackJourney } from '../customerJourney';
 
 const data = reactive(window.TBRAND || {});
 
@@ -153,7 +154,8 @@ export function useCommerce() {
     const shipping = computed(() => thresholdFreeShipping.value || subtotal.value === 0 || advanceFreeShipping.value ? 0 : data.store.shipping_fee);
     const total = computed(() => Math.max(0, subtotal.value - discount.value - advanceDiscount.value + shipping.value));
 
-    const addToCart = (product, variant = {}) => {
+    const addToCart = (product, variant = {}, buyNow = false) => {
+        trackJourney(buyNow === true ? 'buy_now_clicked' : 'add_to_cart_clicked', product?.id);
         const color = variant.color || product.colors?.[0] || 'Default';
         const size = variant.size || product.sizes?.[0] || 'One Size';
         const selected = variant.variant || product.variants?.find((item) => item.color === color && (!item.size || item.size === size));
@@ -174,6 +176,7 @@ export function useCommerce() {
             });
         }
 
+        trackJourney('cart_product_added', product.id);
         toast(`${product.name} added to cart`);
         trackMeta('AddToCart', {
             value: Number(selected?.price ?? product.price) * quantity,
